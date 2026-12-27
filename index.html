@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DriveRank</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,400;0,600;1,800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#090d1f;--card:#151b36;--tx:#eef1ff;--dim:#909ac4;--r:#00e5ff;--go:#ff3d81}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px Saira,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 100px}
+h1,b.n{font-style:italic;font-weight:800;margin:0}b.n{font-size:30px;display:block}
+small{color:var(--dim)}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.c{background:var(--card);border-radius:14px;padding:12px 14px}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:0;border-radius:12px;padding:12px;min-height:48px}
+.go{width:100%;background:var(--go);font:italic 800 28px Saira,sans-serif;padding:24px;clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom);z-index:1000}
+nav button{flex:1}
+.map{height:300px;border-radius:14px;margin:12px 0;background:#222}
+#live{position:fixed;inset:0;z-index:2000;background:var(--bg);display:none;flex-direction:column;padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px)}
+#live .map{flex:1;height:auto}#spd{font-size:88px;line-height:1;text-align:center}
+.row{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.row b.n{font-size:20px}
+.night .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+.neon .leaflet-tile-pane{filter:invert(1) sepia(1) hue-rotate(200deg) saturate(3)}
+.cyberpunk .leaflet-tile-pane{filter:invert(1) sepia(1) hue-rotate(250deg) saturate(4) contrast(1.2)}
+.retro .leaflet-tile-pane{filter:sepia(.8) saturate(1.8)}
+.minimal .leaflet-tile-pane{filter:grayscale(1) brightness(1.1) contrast(.8)}
+.arrow{font-size:30px;color:var(--r);text-shadow:0 0 8px #000,0 0 3px #fff;text-align:center;line-height:30px}
+.c>svg{width:100%;height:110px}
+
+body{background:radial-gradient(120% 55% at 50% -5%,#24306b 0,var(--bg) 65%) fixed var(--bg)}
+h1{font-size:34px;letter-spacing:-.5px}h3{margin:26px 0 8px;font-weight:600}
+.c,main p>button{background:linear-gradient(160deg,#1b2345,#11162e);border:1px solid #ffffff14;border-radius:18px}
+.g .c:first-child{border-color:var(--r)}
+button{cursor:pointer;transition:transform .1s}button:active{transform:scale(.96)}
+.ign{display:block;width:210px;height:210px;margin:28px auto;border-radius:50%;border:10px solid #202a55;background:radial-gradient(circle at 50% 35%,#ff6aa2,#d9135f);box-shadow:0 0 0 2px var(--r),0 0 45px #ff3d8166,inset 0 -10px 25px #0005;font:italic 800 34px/1.05 Saira,sans-serif}
+nav{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:496px;margin:auto;border-radius:22px;border:1px solid #ffffff1c;background:#151b36ee;backdrop-filter:blur(14px);padding:4px}
+nav button{background:none;font-size:13px;color:var(--dim)}nav button.on{color:var(--r);background:#ffffff0d}
+nav svg{display:block;width:22px;height:22px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2}
+.map{border:1px solid #ffffff22;box-shadow:0 8px 30px #0008}
+.gauge{position:relative;width:230px;margin:0 auto;text-align:center}
+.gauge svg{width:230px;height:190px;display:block}
+.gauge path{fill:none;stroke-width:14;stroke-linecap:round}
+#arc{stroke:var(--r);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .5s;filter:drop-shadow(0 0 6px var(--r))}
+.gauge div{position:absolute;inset:45px 0 auto}#spd{font-size:80px;font-variant-numeric:tabular-nums}
+#live .go{border-radius:18px;clip-path:none;padding:18px;margin-top:8px}
+.row{background:#151b36;border-radius:18px;padding:8px;margin-bottom:8px}
+.car{filter:drop-shadow(0 0 8px var(--r))}
+.night .leaflet-tile-pane{filter:invert(1) hue-rotate(190deg) brightness(.85) contrast(1.15) saturate(.7)}
+
+:root{--bg:#07040d;--card:#150c24;--tx:#f4eeff;--dim:#a797c4;--go:#8b2cf5}
+body{background:radial-gradient(120% 55% at 50% -5%,#35115f 0,var(--bg) 65%) fixed var(--bg)}
+.c,main p>button,.row{background:linear-gradient(160deg,#1d0f33,#100919);border:1px solid #a855f733}
+nav{background:#0d0717f2;border-color:#a855f766;box-shadow:0 0 24px #7c22e055}
+nav button.on{color:#d8b4fe;background:#8b2cf533}
+select,input,button:not(.ign,.go,nav button){border:1px solid #a855f744}
+.go{background:linear-gradient(90deg,#6d1bd1,#a855f7)}
+.ign{background:radial-gradient(circle at 50% 35%,#b66cff,#4c0f99);border-color:#23103f;box-shadow:0 0 0 2px #a855f7,0 0 50px #8b2cf588,inset 0 -10px 25px #0006}
+.gauge path{stroke:#2a1747}.gauge path#arc{stroke:#a855f7;filter:drop-shadow(0 0 7px #a855f7)}
+.g .c:first-child{border-color:#a855f7}progress{accent-color:#a855f7}
+</style></head><body>
+<main id="app"></main>
+<nav><button class="on" onclick="home()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</button><button onclick="history_()"><svg viewBox="0 0 24 24"><path d="M12 7v5l4 2M3 12a9 9 0 1 0 3-7M6 2v4h4"/></svg>History</button><button onclick="settings()"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4"/></svg>Settings</button></nav>
+<div id="live">
+ <div class="gauge"><svg viewBox="0 0 230 190"><path d="M45 170A99 99 0 1 1 185 170" /><path id="arc" pathLength="100" d="M45 170A99 99 0 1 1 185 170"/></svg><div><b class="n" id="spd">0</b><small id="unit"></small></div></div>
+ <small id="msg" style="text-align:center" role="status"></small>
+ <div class="map" id="lmap"></div>
+ <div class="row" id="stats"></div>
+ <button id="rc">RECENTER</button><button class="go" onclick="end()">END DRIVE</button>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+let drives=load('drives',[]),cfg=load('cfg',{theme:'night',unit:'km',color:'#b56bff'}),A=null,watch,tick,lmap,line,car,dmap,follow=true,wake,rej=0;
+const mi=()=>cfg.unit=='mi',U=()=>mi()?'MPH':'KM/H',DU=()=>mi()?'MI':'KM';
+const sp=ms=>Math.round(ms*(mi()?2.23694:3.6)),ds=m=>(m/(mi()?1609.34:1000)).toFixed(1);
+const tm=s=>[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+const card=(v,l)=>`<div class="c"><b class="n">${v}</b><small>${l}</small></div>`;
+const hav=(a,b)=>L.latLng(a[0],a[1]).distanceTo([b[0],b[1]]);
+if(cfg.color=='#00e5ff')cfg.color='#b56bff';
+if(!cfg.v2){cfg.v2=1;cfg.theme='drive';save('cfg',cfg)}
+document.documentElement.style.setProperty('--r',cfg.color);
+const MAKES='Audi,BMW,BYD,Chery,Chevrolet,Citroen,Dacia,Fiat,Ford,Geely,Honda,Hyundai,Jeep,Kia,Lexus,Mazda,Mercedes-Benz,MG,Mitsubishi,Nissan,Peugeot,Porsche,Renault,Seat,Skoda,Subaru,Suzuki,Tesla,Toyota,Volkswagen,Volvo,Yamaha'.split(',');
+// top view: [body x, y, width, height, corner]
+const BODY={Sedan:[11,3,18,34,7],Hatchback:[11,7,18,27,7],SUV:[9,4,22,32,5],Sports:[10,4,20,32,10],Pickup:[10,2,20,36,4],Motorcycle:[17,6,6,28,3]};
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const car_=()=>cfg.car||{make:'',model:'',type:'Sedan',paint:'#ff3d81',photo:''};
+const carName=c=>esc([c.make,c.model].filter(Boolean).join(' '))||'My car';
+function carIcon(deg,size){const c=car_(),col=esc(c.paint),[x,y,w,h,r]=BODY[c.type]||BODY.Sedan;
+ const R=(x,y,w,h,r,f,o=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" opacity="${o}"/>`,P=(d,f,o=1)=>`<path d="${d}" fill="${f}" opacity="${o}"/>`;
+ let g=R(x+2,y+2,w,h,r,'#000',.3);
+ if(c.type=='Motorcycle')g+=R(18,4,4,10,2,'#111')+R(18,27,4,10,2,'#111')+R(16,12,8,18,4,col)+R(11,13,18,2,1,'#222')+'<circle cx="20" cy="22" r="4" fill="#222"/>';
+ else{const X=x+w,m=y+h*.3,e=y+h*.74;
+  for(const wy of [y+h*.12,y+h*.66])g+=R(x-1.5,wy,4,h*.22,1.5,'#111')+R(X-2.5,wy,4,h*.22,1.5,'#111');
+  g+=R(x-3,m,4,2.5,1,col)+R(X-1,m,4,2.5,1,col)+R(x,y,w,h,r,col)+R(x+1,y+2,3,h-4,2,'#fff',.25)+R(X-4,y+2,3,h-4,2,'#000',.2)
+  +P(`M${x+3} ${m}Q20 ${m-3} ${X-3} ${m}L${X-5} ${m+h*.15}H${x+5}Z`,'#14213d')+R(x+5,m+h*.16,w-10,h*.24,2,'#fff',.18)
+  +(c.type=='Pickup'?R(x+3,y+h*.62,w-6,h*.33,1,'#000',.45):P(`M${x+5} ${e-h*.1}H${X-5}L${X-3} ${e}Q20 ${e+2} ${x+3} ${e}Z`,'#14213d'))
+  +R(x+2,y+1,4,2,1,'#fffbd0')+R(X-6,y+1,4,2,1,'#fffbd0')+R(x+2,y+h-2.5,4,1.8,.8,'#ff2038')+R(X-6,y+h-2.5,4,1.8,.8,'#ff2038')}
+ return `<svg class="car" viewBox="0 0 40 40" style="width:${size}px;height:${size}px;transform:rotate(${deg}deg)">${g}</svg>`}
+const garage=()=>{const c=car_();return `<div class="c" style="text-align:center">${c.photo?`<img src="${c.photo}" alt="My car" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px">`:carIcon(90,90)}<br><b>${carName(c)}</b></div>`};
+function setCar(k,v){set('car',{...car_(),[k]:v});settings()}
+function photo(f){if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,700/i.width),cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);setCar('photo',cv.toDataURL('image/jpeg',.7));URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(f)}
+function carForm(){const c=car_(),f='style="width:100%;margin-top:8px"';
+ return `<h3>My car</h3>${garage()}<input ${f} list="makes" placeholder="Make" value="${esc(c.make)}" onchange="setCar('make',this.value)"><datalist id="makes">${MAKES.map(m=>`<option value="${m}">`).join('')}</datalist>
+ <input ${f} placeholder="Model (e.g. Corolla)" value="${esc(c.model)}" onchange="setCar('model',this.value)">
+ <select ${f} onchange="setCar('type',this.value)">${Object.keys(BODY).map(t=>`<option ${c.type==t?'selected':''}>${t}</option>`).join('')}</select>
+ <p>Car color <input type="color" value="${esc(c.paint)}" onchange="setCar('paint',this.value)"></p><p>Photo of your car<input ${f} type="file" accept="image/*" onchange="photo(this.files[0])"></p>`}
+function makeMap(id){const m=L.map(id,{zoomControl:true}).setView([32.08,34.78],15);m.getContainer().classList.add(cfg.theme);
+ const osm='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+ const t=L.tileLayer(cfg.theme=='drive'?'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png':osm,{maxZoom:19,attribution:'© OpenStreetMap contributors © CARTO'}).addTo(m);
+ t.once('tileerror',()=>t.setUrl(osm));return m}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b))));
+function clear(){if(dmap){dmap.remove();dmap=null}scrollTo(0,0)}
+function home(){clear();const n=new Date(),w=new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()).getTime();
+ const week=drives.filter(d=>d.start>=w),sum=(a,k)=>a.reduce((s,d)=>s+d[k],0),km=sum(week,'dist')/1000,total=sum(drives,'dist')/1000;
+ const ach=[['First Drive',drives.length>=1],['10 Drives',drives.length>=10],['100 KM',total>=100],['500 KM',total>=500],['Road Trip',drives.some(d=>d.dist>100000)]];
+ $('app').innerHTML=`<h1>DriveRank</h1><small>Every drive becomes a session.</small><p><button class="ign" onclick="start()">START<br>DRIVE</button></p>
+ ${garage()}<h3>This week</h3><div class="g">${card(ds(km*1000),'Total '+DU())}${card(week.length,'Drives')}${card(tm(sum(week,'dur')),'Driving time')}${card(sp(Math.max(0,...week.map(d=>d.max))),'Max '+U())}</div>
+ <div class="c">Challenge: drive 100 KM this week<br><progress max="100" value="${km}" style="width:100%"></progress><small>${km.toFixed(1)} / 100 KM</small></div>
+ <h3>Achievements</h3><div class="g">${ach.map(a=>`<div class="c" style="opacity:${a[1]?1:.4}">${a[1]?'🏆':'🔒'} ${a[0]}</div>`).join('')}</div>`}
+const route=(pts,m)=>{const glow=L.polyline(pts,{color:cfg.color,weight:18,opacity:.3}),core=L.polyline(pts,{color:cfg.color,weight:6});const g=L.featureGroup([glow,core]).addTo(m);g.push=p=>{glow.addLatLng(p);core.addLatLng(p)};return g};
+function start(resume){if(!navigator.geolocation)return alert('GPS is not available on this device.');
+ A=resume||{car:carName(car_()),start:Date.now(),dist:0,max:0,moving:0,pts:[]};rej=0;follow=true;$('live').style.display='flex';
+ lmap?.remove();lmap=null;line=null;car=null;if(!lmap){lmap=makeMap('lmap');lmap.on('dragstart',()=>follow=false)}else{lmap.getContainer().classList.remove('classic','night','neon','cyberpunk','retro','minimal');lmap.getContainer().classList.add(cfg.theme)}
+ line?.remove();car?.remove();car=null;line=route(A.pts.map(p=>[p[0],p[1]]),lmap);lmap.invalidateSize();
+ $('msg').textContent='Waiting for a better GPS signal…';
+ watch=navigator.geolocation.watchPosition(fix,e=>$('msg').textContent=e.code==1?'DriveRank needs location access to track your drive.':'Waiting for a better GPS signal…',{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ tick=setInterval(paint,1000);paint();lock()}
+async function lock(){try{wake=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>A&&!document.hidden&&lock());
+// point: [lat, lon, speed m/s, time, accuracy, heading]
+function fix({coords:c,timestamp:t}){if(!A)return;
+ if(c.accuracy>35)return $('msg').textContent='GPS accuracy is currently low.';
+ $('msg').textContent='';const last=A.pts.at(-1),p=[c.latitude,c.longitude,0,t,c.accuracy,c.heading];
+ if(last){const dt=(t-last[3])/1000;if(dt<1)return;const d=hav(last,p),v=c.speed>=0&&c.speed!=null?c.speed:d/dt;
+  const bad=v>70||d/dt>70||(dt<10&&Math.abs(v-last[2])/dt>8);
+  if(bad&&++rej<4)return;
+  p[2]=v>70?0:v;const still=c.speed!=null&&c.speed>=0?v<1.5:d<Math.max(5,c.accuracy/2);
+  if(!bad&&!still){A.dist+=d;A.moving+=Math.min(dt,d/Math.max(v,1.5))}
+  if(still){p[0]=last[0];p[1]=last[1];p[2]=0}
+  rej=0}
+ else p[2]=c.speed>0&&c.speed<70?c.speed:0;
+ A.pts.push(p);const l=A.pts.slice(-3).map(x=>x[2]);if(l.length==3)A.max=Math.max(A.max,l.sort((a,b)=>a-b)[1]);
+ save('active',A);line.push([p[0],p[1]]);
+ const icon=L.divIcon({className:'',iconSize:[56,56],html:carIcon(A.head=c.heading>=0&&c.heading!=null&&p[2]>1.5?c.heading:A.head||0,56)});
+ car?car.setLatLng([p[0],p[1]]).setIcon(icon):car=L.marker([p[0],p[1]],{icon}).addTo(lmap);
+ if(follow)lmap.setView([p[0],p[1]],Math.max(lmap.getZoom(),17));paint()}
+$('rc').onclick=()=>{follow=true;const p=A?.pts.at(-1);p&&lmap.setView([p[0],p[1]],16)};
+function paint(){if(!A)return;const dur=(Date.now()-A.start)/1000,l=A.pts.at(-1);
+ $('spd').textContent=l&&Date.now()-l[3]<6000?sp(l[2]):'–';$('unit').textContent=U();$('arc').style.strokeDashoffset=100-Math.min(100,(+$('spd').textContent||0)/(mi()?1.3:2.2));
+ $('stats').innerHTML=[[ds(A.dist),DU()],[A.moving?sp(A.dist/A.moving):0,'Moving avg'],[sp(A.max),'Max'],[tm(dur),'Time']].map(x=>`<div><b class="n">${x[0]}</b><small>${x[1]}</small></div>`).join('')}
+function stop(){navigator.geolocation.clearWatch(watch);clearInterval(tick);wake?.release();$('live').style.display='none';A=null;try{localStorage.removeItem('active')}catch{}}
+function end(){if(!confirm('Are you sure you want to end this drive?'))return;const d=A;
+ if(d.pts.length<2||d.dist<50){stop();return alert('Drive too short to save.')}
+ d.end=Date.now();d.dur=(d.end-d.start)/1000;d.avg=d.dist/d.dur;d.moving=Math.min(d.moving,d.dur);
+ drives.unshift(d);if(!save('drives',drives))alert('Storage is full. Delete old drives.');stop();detail(0,true)}
+function history_(){clear();$('app').innerHTML='<h1>My drives</h1>'+(drives.map((d,i)=>`<p><button style="width:100%;text-align:left" onclick="detail(${i})"><small>${new Date(d.start).toLocaleString('en-US')}</small><b class="n">${ds(d.dist)} ${DU()}</b>${tm(d.dur)}, max ${sp(d.max)} ${U()}</button></p>`).join('')||'<p>No drives yet.<br><small>Start your first drive and see your stats here.</small></p>')}
+function events(pts){const e={brake:0,accel:0,left:0,right:0};let state=0,ref=null,rt=0;
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dt=(b[3]-a[3])/1000,acc=dt>.5&&dt<=3?(b[2]-a[2])/dt:0,now=acc<-3.5?-1:acc>3?1:0;
+  if(now&&now!=state)e[now<0?'brake':'accel']++;state=now;
+  if(b[2]>2&&b[5]!=null&&b[5]>=0){if(ref==null||b[3]-rt>8000){ref=b[5];rt=b[3]}
+   const turn=((b[5]-ref+540)%360)-180;if(Math.abs(turn)>=60){e[turn<0?'left':'right']++;ref=b[5];rt=b[3]}
+   else if(Math.abs(turn)<10){ref=b[5];rt=b[3]}}}
+ e.score=Math.max(0,100-e.brake*5-e.accel*4);return e}
+function detail(i,done){clear();const d=drives[i],top=Math.max(...d.pts.map(p=>p[2]),1),
+ graph=d.pts.map(p=>`${(p[3]-d.start)/10/d.dur},${100-p[2]/top*95}`).join(' ');
+ $('app').innerHTML=`<h1>${done?'Drive complete':'Drive details'}</h1><small>${d.car||''}</small><div class="g">${card(sp(d.max),'Max '+U())}${card(ds(d.dist),DU())}${card(tm(d.dur),'Drive time')}${card(sp(d.avg),'Avg '+U())}${card(tm(d.dur-d.moving),'Stopped')}${card(Math.round(d.moving/d.dur*100)+'%','Time moving')}</div>
+ <h3>Driving style</h3><div class="g">${(e=>card(e.score,'Smooth score')+card(e.brake,'Hard brakes')+card(e.accel,'Hard accelerations')+card(e.left+' / '+e.right,'Left / right turns'))(events(d.pts))}</div><small>Estimated from GPS, so counts may not be exact.</small>
+ <div class="map" id="dmap"></div><div class="c">Speed over time<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${graph}" fill="none" stroke="${cfg.color}" vector-effect="non-scaling-stroke" stroke-width="2"/></svg></div>
+ <p><button onclick="share(${i})">SHARE</button> <button onclick="del(${i})">DELETE</button></p>`;
+ dmap=makeMap('dmap');const r=route(d.pts.map(p=>[p[0],p[1]]),dmap);dmap.fitBounds(r.getBounds())}
+function share(i){const d=drives[i],text=`DriveRank: ${ds(d.dist)} ${DU()} in ${tm(d.dur)}`;
+ navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(text).then(()=>alert('Copied.'))}
+function del(i){if(confirm('Delete this drive?')){drives.splice(i,1);save('drives',drives);history_()}}
+function set(k,v){cfg[k]=v;save('cfg',cfg);document.documentElement.style.setProperty('--r',cfg.color)}
+function settings(){clear();const sel=(k,o)=>`<select onchange="set('${k}',this.value)">${o.map(x=>`<option ${cfg[k]==x?'selected':''}>${x}</option>`).join('')}</select>`;
+ $('app').innerHTML=`<h1>Settings</h1>${carForm()}<p>Map theme<br>${sel('theme',['drive','classic','night','neon','cyberpunk','retro','minimal'])}</p><p>Units<br>${sel('unit',['km','mi'])}</p><p>Route color<br><input type="color" value="${cfg.color}" onchange="set('color',this.value)"></p><small>Your drives are stored only on this device.</small>`}
+home();
+const old=load('active',null);if(old)start(old);
+</script></body></html>
