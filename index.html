@@ -132,7 +132,7 @@ function carForm(){const c=car_(),f='style="width:100%;margin-top:8px"';
  return `<h3>My car</h3>${garage()}<input ${f} list="makes" placeholder="Make" value="${esc(c.make)}" onchange="setCar('make',this.value)"><datalist id="makes">${MAKES.map(m=>`<option value="${m}">`).join('')}</datalist>
  <input ${f} placeholder="Model (e.g. Corolla)" value="${esc(c.model)}" onchange="setCar('model',this.value)">
  <select ${f} onchange="setCar('type',this.value)">${Object.keys(BODY).map(t=>`<option ${c.type==t?'selected':''}>${t}</option>`).join('')}</select>
- <p>Car color <input type="color" value="${esc(c.paint)}" onchange="setCar('paint',this.value)"></p><p>Photo of your car<input ${f} type="file" accept="image/*" onchange="photo(this.files[0])"></p>`}
+ <p>Car color <input type="color" value="${esc(c.paint)}" onchange="setCar('paint',this.value)"></p>${c.photo?`<p><button ${f} onclick="setCar('photo','')">Remove my photo</button></p>`:''}<p>Photo of your car<input ${f} type="file" accept="image/*" onchange="photo(this.files[0])"></p>`}
 function makeMap(id){const m=L.map(id,{zoomControl:true}).setView([32.08,34.78],15);m.getContainer().classList.add(cfg.theme);
  const osm='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
  const t=L.tileLayer(cfg.theme=='drive'?'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png':osm,{maxZoom:19,attribution:'© OpenStreetMap contributors © CARTO'}).addTo(m);
