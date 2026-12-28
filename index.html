@@ -209,6 +209,7 @@ function home(){clear();const n=new Date(),w=new Date(n.getFullYear(),n.getMonth
  <div class="g">${card(week.length,'Drives')}${card(tm(sum(week,'dur')),'Driving time')}</div>
  <h3>All time</h3><div class="c">${row('Distance',ds(total)+' '+DU())}${row('Drives',drives.length)}${row('Time on road',tm(sum(drives,'dur')))}${row('Longest drive',ds(Math.max(0,...drives.map(d=>d.dist)))+' '+DU())}${row('Highest recorded speed',sp(Math.max(0,...drives.map(d=>d.max)))+' '+U())}</div>
 `}
+const route=(pts,m)=>{const glow=L.polyline(pts,{color:cfg.color,weight:18,opacity:.3}),core=L.polyline(pts,{color:cfg.color,weight:6}),g=L.featureGroup([glow,core]).addTo(m);g.push=q=>{glow.addLatLng(q);core.addLatLng(q)};return g};
 function start(resume){if(!navigator.geolocation)return alert('GPS is not available on this device.');
  A=resume||{car:carName(car_()),start:Date.now(),dist:0,max:0,moving:0,pts:[]};rej=0;follow=true;$('live').style.display='flex';
  lmap?.remove();lmap=null;line=null;car=null;if(!lmap){lmap=makeMap('lmap');lmap.on('dragstart',()=>follow=false)}else{lmap.getContainer().classList.remove('classic','night','neon','cyberpunk','retro','minimal');lmap.getContainer().classList.add(cfg.theme)}
@@ -244,7 +245,23 @@ function end(){if(!confirm('Are you sure you want to end this drive?'))return;co
  if(d.pts.length<2||d.dist<50){stop();return alert('Drive too short to save.')}
  d.end=Date.now();d.dur=(d.end-d.start)/1000;d.avg=d.dist/d.dur;d.moving=Math.min(d.moving,d.dur);
  drives.unshift(d);if(!save('drives',drives))alert('Storage is full. Delete old drives.');stop();goals();sync();detail(0,true)}
-function history_(){clear();$('app').innerHTML='<h1>My drives</h1>'+(drives.map((d,i)=>`<p><button style="width:100%;text-align:left" onclick="detail(${i})"><small>${new Date(d.start).toLocaleString('en-US')}</small><b class="n">${ds(d.dist)} ${DU()}</b>${tm(d.dur)}, max ${sp(d.max)} ${U()}</button></p>`).join('')||'<p>No drives yet.<br><small>Start your first drive and see your stats here.</small></p>')}
+// import a GPX track recorded in the background by another app
+async function importGPX(file){if(!file)return;
+ const x=new DOMParser().parseFromString(await file.text(),'application/xml');
+ const raw=[...x.getElementsByTagName('trkpt')].map(e=>[+e.getAttribute('lat'),+e.getAttribute('lon'),Date.parse(e.getElementsByTagName('time')[0]?.textContent)]).filter(p=>isFinite(p[0])&&isFinite(p[1])&&p[2]).sort((a,b)=>a[2]-b[2]);
+ const d={car:carName(car_()),dist:0,max:0,moving:0,pts:[]};let speeds=[],head=0;
+ for(const [lat,lon,t] of raw){const last=d.pts.at(-1);if(!last){d.pts.push([lat,lon,0,t,0,0]);continue}
+  const dt=(t-last[3])/1000;if(dt<1)continue;const m=hav(last,[lat,lon]),v=m/dt;if(v>70)continue;
+  const still=v<1.5;if(!still){d.dist+=m;d.moving+=dt;const r=Math.PI/180;head=(Math.atan2((lon-last[1])*Math.cos(lat*r),lat-last[0])/r+360)%360}
+  d.pts.push([still?last[0]:lat,still?last[1]:lon,still?0:v,t,0,head]);
+  speeds=[...speeds,still?0:v].slice(-3);if(speeds.length==3&&dt<=10)d.max=Math.max(d.max,[...speeds].sort((a,b)=>a-b)[1])}
+ if(d.pts.length<2||d.dist<50)return alert('No usable drive in this file. It needs a GPX track with times.');
+ d.start=d.pts[0][3];d.end=d.pts.at(-1)[3];d.dur=(d.end-d.start)/1000;d.avg=d.dist/d.dur;
+ if(drives.some(o=>Math.abs(o.start-d.start)<60000))return alert('This drive is already saved.');
+ drives.unshift(d);drives.sort((a,b)=>b.start-a.start);
+ if(!save('drives',drives)){drives.splice(drives.indexOf(d),1);return alert('Storage is full. Delete old drives.')}
+ goals();sync();detail(drives.indexOf(d),true)}
+function history_(){clear();$('app').innerHTML='<h1>My drives</h1><p><small>Import a drive (GPX file)</small><input style="width:100%" type="file" accept=".gpx" onchange="importGPX(this.files[0])"></p>'+(drives.map((d,i)=>`<p><button style="width:100%;text-align:left" onclick="detail(${i})"><small>${new Date(d.start).toLocaleString('en-US')}</small><b class="n">${ds(d.dist)} ${DU()}</b>${tm(d.dur)}, max ${sp(d.max)} ${U()}</button></p>`).join('')||'<p>No drives yet.<br><small>Start your first drive and see your stats here.</small></p>')}
 function events(pts){const e={brake:0,accel:0,left:0,right:0};let state=0,ref=null,rt=0;
  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dt=(b[3]-a[3])/1000,acc=dt>.5&&dt<=3?(b[2]-a[2])/dt:0,now=acc<-3.5?-1:acc>3?1:0;
   if(now&&now!=state)e[now<0?'brake':'accel']++;state=now;
